@@ -1,0 +1,1009 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Читацький щоденник</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Щоденник">
+<meta name="theme-color" content="#F1F4F2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0F1512" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Literata:wght@400;600&display=swap">
+<style>
+/* Layout: summary strip on top; reading-now and add form beside period totals and monthly chart; full-width archive below. One column on phones. */
+:root {
+  color-scheme: light;
+  --bg: #F1F4F2;
+  --surface: #FFFFFF;
+  --surface2: #E7ECE9;
+  --ink: #17201C;
+  --muted: #5B6862;
+  --line: #D3DCD7;
+  --accent: #1B6B58;
+  --accent-ink: #FFFFFF;
+  --accent-soft: #A7D1C4;
+  --warn: #B3452A;
+  --c1: #2F5D8A;
+  --c2: #7A4E7E;
+  --c3: #8A6420;
+  --c4: #3B7556;
+  --font-display: "Literata", Georgia, "Times New Roman", serif;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --bg: #0F1512;
+    --surface: #171E1A;
+    --surface2: #202A25;
+    --ink: #E5ECE8;
+    --muted: #98A69F;
+    --line: #2C3832;
+    --accent: #5CC2A3;
+    --accent-ink: #0B1511;
+    --accent-soft: #2B5A4C;
+    --warn: #E88D70;
+    --c1: #3F74A8;
+    --c2: #8F62A0;
+    --c3: #A57A2C;
+    --c4: #4A8E68;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-body);
+  font-size: 15px;
+  line-height: 1.5;
+  padding-top: calc(22px + env(safe-area-inset-top, 0px));
+  padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+h1, h2, h3 { font-family: var(--font-display); font-weight: 600; margin: 0; text-wrap: balance; }
+h1 { font-size: 1.9rem; line-height: 1.15; }
+h2 { font-size: 1.15rem; }
+p { margin: 0; }
+button, input, select, textarea { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 16px; }
+.date { color: var(--muted); font-size: 0.9rem; }
+
+.summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); border-block: 1px solid var(--line); }
+.stat { padding: 14px 14px 14px 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.stat + .stat { padding-left: 14px; }
+.stat .label { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.stat .value { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.stat .value small { font-family: var(--font-body); font-size: 0.8rem; color: var(--muted); font-weight: 400; }
+.stat .sub { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+input.goal-input[type="number"] { width: 3.6rem; min-height: 0; padding: 2px 4px;border: 1px solid var(--line); border-radius: 6px; background: var(--surface); font-family: var(--font-display); font-size: 16px; text-align: center; }
+
+.demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 10px 14px; border: 1px dashed var(--accent); border-radius: 10px; color: var(--muted); font-size: 0.9rem; }
+
+.cols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 28px; align-items: start; }
+@media (max-width: 820px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+.col { display: flex; flex-direction: column; gap: 26px; min-width: 0; }
+section { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.empty { color: var(--muted); }
+
+.book { display: flex; gap: 14px; padding: 14px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+.book .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.book h3 { font-size: 1.05rem; line-height: 1.3; overflow-wrap: anywhere; }
+.author { color: var(--muted); font-size: 0.88rem; overflow-wrap: anywhere; }
+.when { color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.spine { flex: none; width: 46px; height: 66px; border-radius: 3px 6px 6px 3px; color: #fff; display: grid; place-items: center; font-family: var(--font-display); font-size: 1.4rem; box-shadow: inset 4px 0 0 rgba(0,0,0,0.18); }
+.spine.small { width: 32px; height: 46px; font-size: 1rem; }
+img.spine { object-fit: cover; padding: 0; background: var(--surface2); }
+.c1 { background: var(--c1); } .c2 { background: var(--c2); } .c3 { background: var(--c3); } .c4 { background: var(--c4); }
+
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { min-height: 44px; padding: 8px 14px; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; cursor: pointer; font-weight: 500; font-size: 0.9rem; }
+.btn:hover { border-color: var(--accent); }
+.btn:disabled { opacity: 0.6; cursor: default; }
+.btn.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--muted); padding-inline: 8px; }
+.btn.danger { color: var(--warn); border-color: var(--warn); }
+
+.logform { display: flex; flex-direction: column; gap: 10px; padding: 12px; background: var(--surface2); border-radius: 10px; }
+.logform .fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 0.82rem; color: var(--muted); min-width: 0; }
+input[type="text"], input[type="number"], input[type="date"], select, textarea { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--ink); font-size: 16px; }
+textarea { min-height: 90px; resize: vertical; font-size: 13px; }
+.err { color: var(--warn); font-size: 0.85rem; }
+.err:empty { display: none; }
+.hint { color: var(--muted); font-size: 0.85rem; }
+.hint:empty { display: none; }
+
+.entry { border-top: 1px solid var(--line); padding-block: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.entry:first-child { border-top: 0; }
+.item { display: flex; gap: 12px; align-items: center; min-width: 0; }
+.item .main { flex: 1; min-width: 0; }
+.item .t { font-weight: 500; overflow-wrap: anywhere; }
+.item .m { color: var(--muted); font-size: 0.82rem; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.acts { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+
+details.add { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; }
+details.add summary { cursor: pointer; padding: 14px; font-weight: 600; font-family: var(--font-display); list-style-position: inside; }
+details.add .inner { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; padding: 0 14px 14px; }
+details.add .wide { grid-column: 1 / -1; }
+.coverpick { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.coverpick img { width: 46px; height: 66px; object-fit: cover; border-radius: 3px 6px 6px 3px; }
+
+.results { display: flex; flex-direction: column; border-top: 1px solid var(--line); }
+.result { display: flex; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 10px 2px; background: transparent; border: 0; border-bottom: 1px solid var(--line); cursor: pointer; min-height: 56px; }
+.result .thumb { flex: none; width: 36px; height: 52px; border-radius: 2px 4px 4px 2px; background: var(--surface2); object-fit: cover; }
+.result .main { flex: 1; min-width: 0; }
+.result .t { font-weight: 500; overflow-wrap: anywhere; }
+.result .m { color: var(--muted); font-size: 0.82rem; overflow-wrap: anywhere; }
+
+figure { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+figcaption { color: var(--muted); font-size: 0.82rem; }
+.chart { width: 100%; height: auto; display: block; }
+.chart .grid { stroke: var(--line); stroke-width: 1; }
+.chart .tick, .chart .dl { fill: var(--muted); font-size: 9.5px; font-family: var(--font-body); font-variant-numeric: tabular-nums; }
+.chart .dl.today { fill: var(--ink); font-weight: 600; }
+.chart .bar { fill: var(--accent-soft); }
+.chart .bar.today { fill: var(--accent); }
+
+.periods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-block: 1px solid var(--line); }
+.period { padding: 12px 10px 12px 0; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.period + .period { padding-left: 10px; }
+.period .label { font-size: 0.72rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.period .big { font-family: var(--font-display); font-size: 1.35rem; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.period .big small { font-family: var(--font-body); font-size: 0.75rem; color: var(--muted); font-weight: 400; }
+.period .sub { font-size: 0.78rem; color: var(--muted); }
+
+details.fold { border-top: 1px solid var(--line); padding-block: 4px; }
+details.fold:last-child { border-bottom: 1px solid var(--line); }
+details.fold > summary { cursor: pointer; display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; font-weight: 600; list-style-position: inside; }
+details.fold > summary .tot { font-weight: 400; color: var(--muted); font-size: 0.85rem; font-variant-numeric: tabular-nums; text-align: right; }
+.mhead { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding-bottom: 2px; font-size: 0.78rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+
+footer { color: var(--muted); font-size: 0.8rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Читацький щоденник</h1>
+    <div class="date" id="date"></div>
+  </header>
+
+  <div class="summary" id="summary"></div>
+
+  <div class="demo" id="demo" hidden>
+    <span>Це приклад, щоб показати, як усе виглядає. Додайте свою першу книгу, і він зникне.</span>
+    <button class="btn" type="button" id="clear-demo">Прибрати приклад</button>
+  </div>
+
+  <div class="cols">
+    <div class="col">
+      <section id="reading"></section>
+
+      <details class="add" id="add">
+        <summary>Додати книгу</summary>
+
+        <form class="inner" id="add-form" novalidate>
+          <label class="wide" for="f-title">Назва книги<input type="text" id="f-title" autocomplete="off" enterkeyhint="search"></label>
+          <div class="wide row">
+            <button class="btn primary" type="submit" id="find-btn">Знайти</button>
+            <button class="btn" type="button" id="manual-btn">Додати вручну</button>
+          </div>
+          <p class="hint wide" id="add-hint">Знайду книгу в інтернеті: автора, сторінки й обкладинку. Вам лишиться вибрати потрібну.</p>
+          <p class="err wide" id="add-err" role="alert"></p>
+        </form>
+
+        <div class="inner" id="results-box" hidden>
+          <p class="hint wide" id="results-hint"></p>
+          <div class="results wide" id="results"></div>
+          <div class="wide row">
+            <button class="btn" type="button" id="results-back">Інший пошук</button>
+            <button class="btn" type="button" id="results-manual">Додати вручну</button>
+          </div>
+        </div>
+
+        <form class="inner" id="confirm-form" novalidate hidden>
+          <p class="hint wide" id="c-hint"></p>
+          <label class="wide" for="c-title">Назва<input type="text" id="c-title" autocomplete="off"></label>
+          <label for="c-author">Автор<input type="text" id="c-author" autocomplete="off"></label>
+          <label for="c-pages">Сторінок<input type="number" id="c-pages" inputmode="numeric" min="1"></label>
+          <label for="c-start">Коли почали<input type="date" id="c-start"></label>
+          <label for="c-finish">Коли закінчили<input type="date" id="c-finish"></label>
+          <p class="hint wide">Якщо книгу ще не дочитали, залиште «Коли закінчили» порожнім. Для давніх книг підійде й приблизна дата.</p>
+          <div class="wide coverpick">
+            <img id="c-prev" alt="" hidden>
+            <button class="btn" type="button" id="c-pick">Обкладинка з фото</button>
+            <input type="file" id="c-cover" accept="image/*" hidden>
+          </div>
+          <div class="wide row">
+            <button class="btn primary" type="submit">Додати</button>
+            <button class="btn" type="button" id="c-cancel">Скасувати</button>
+          </div>
+          <p class="err wide" id="c-err" role="alert"></p>
+        </form>
+      </details>
+    </div>
+
+    <div class="col">
+      <section id="periods"></section>
+      <section>
+        <h2>Прочитано по місяцях</h2>
+        <figure>
+          <div id="chart"></div>
+          <figcaption>Сторінок у книгах, прочитаних за місяць</figcaption>
+        </figure>
+      </section>
+    </div>
+  </div>
+
+  <section id="archive"></section>
+
+  <details class="add" id="backup">
+    <summary>Резервна копія</summary>
+    <div class="inner">
+      <p class="hint wide">Дані зберігаються тільки на цьому телефоні. Скопіюйте їх і збережіть, наприклад, у нотатки. Так їх можна відновити або перенести на інший пристрій.</p>
+      <textarea class="wide" id="bk-text" aria-label="Текст резервної копії" spellcheck="false"></textarea>
+      <div class="wide row">
+        <button class="btn" type="button" id="bk-make">Створити й скопіювати</button>
+        <button class="btn" type="button" id="bk-restore">Відновити з тексту</button>
+      </div>
+      <p class="hint wide" id="bk-msg"></p>
+    </div>
+  </details>
+
+  <footer id="sync">Дані зберігаються на цьому телефоні.</footer>
+</div>
+
+<script>
+(function () {
+  var LS = 'reading-tracker-v1';
+  var LSC = 'reading-tracker-covers-v1';
+  var DAYS = ['день', 'дні', 'днів'];
+  var BOOKS = ['книга', 'книги', 'книг'];
+  var MON = ['січ', 'лют', 'бер', 'кві', 'тра', 'чер', 'лип', 'сер', 'вер', 'жов', 'лис', 'гру'];
+  var MONTHS = ['Січень', 'Лютий', 'Березень', 'Квітень', 'Травень', 'Червень', 'Липень', 'Серпень', 'Вересень', 'Жовтень', 'Листопад', 'Грудень'];
+  var JPEG = 'data:image/jpeg;base64,';
+
+  function $(s) { return document.querySelector(s); }
+  function pad(n) { return String(n).padStart(2, '0'); }
+  function ymd(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function parse(s) { var p = s.split('-').map(Number); return new Date(p[0], p[1] - 1, p[2]); }
+  function today() { return ymd(new Date()); }
+  function addDays(s, n) { var p = s.split('-').map(Number); return ymd(new Date(p[0], p[1] - 1, p[2] + n)); }
+  function uid() { return 'b' + Math.random().toString(36).slice(2, 9); }
+  function num(n) { return Number(n).toLocaleString('uk-UA'); }
+  function plural(n, f) {
+    var a = Math.abs(n) % 100, b = a % 10;
+    var i = (a > 10 && a < 20) ? 2 : b === 1 ? 0 : (b >= 2 && b <= 4) ? 1 : 2;
+    return num(n) + ' ' + f[i];
+  }
+  function fmtY(s) { var d = parse(s); return d.getDate() + ' ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
+  function spanDays(a, b) { return Math.round((parse(b) - parse(a)) / 864e5) + 1; }
+  function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function isDate(s) { return typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s); }
+  function isHttps(s) { return typeof s === 'string' && s.indexOf('https://') === 0 && s.length < 500; }
+
+  function el(tag, props) {
+    var e = document.createElement(tag);
+    props = props || {};
+    Object.keys(props).forEach(function (k) {
+      var v = props[k];
+      if (v == null || v === false) return;
+      if (k === 'class') e.className = v;
+      else if (k === 'text') e.textContent = v;
+      else if (k.indexOf('on') === 0) e.addEventListener(k.slice(2), v);
+      else e.setAttribute(k, v === true ? '' : v);
+    });
+    for (var i = 2; i < arguments.length; i++) {
+      var kids = [].concat(arguments[i]);
+      for (var j = 0; j < kids.length; j++) {
+        var c = kids[j];
+        if (c == null || c === false) continue;
+        e.append(c.nodeType ? c : document.createTextNode(String(c)));
+      }
+    }
+    return e;
+  }
+
+  /* ---------- state: a book is {id, title, author, pages, started, finished|null, coverUrl} ---------- */
+  function empty() { return { demo: false, goal: 24, books: [] }; }
+
+  function demoState() {
+    var t = today();
+    var s = empty();
+    s.demo = true;
+    function b(id, title, author, pages, from, to) {
+      return { id: id, title: title, author: author, pages: pages, coverUrl: '', started: addDays(t, -from), finished: to == null ? null : addDays(t, -to) };
+    }
+    s.books = [
+      b('d1', 'Сто років самотності', 'Габрієль Гарсія Маркес', 416, 9, null),
+      b('d2', 'Тигролови', 'Іван Багряний', 352, 30, 12),
+      b('d3', 'Маленький принц', 'Антуан де Сент-Екзюпері', 96, 60, 52),
+      b('d4', 'Атомні звички', 'Джеймс Клір', 320, 110, 90),
+      b('d5', 'Гаррі Поттер і філософський камінь', 'Джоан Роулінг', 336, 300, 285),
+      b('d6', 'Майстер і Маргарита', 'Михайло Булгаков', 480, 420, 380),
+      b('d7', '1984', 'Джордж Орвелл', 328, 500, 470)
+    ];
+    return s;
+  }
+
+  function normalize(d) {
+    d = d || {};
+    var t = today();
+    var books = (Array.isArray(d.books) ? d.books : []).map(function (x) {
+      var fin = isDate(x.finished) ? x.finished : null;
+      var start = isDate(x.started) ? x.started : (fin || t);
+      if (fin && start > fin) start = fin;
+      var pg = Math.round(Number(x.pages));
+      return {
+        id: String(x.id || uid()),
+        title: String(x.title || 'Без назви'),
+        author: String(x.author || ''),
+        pages: pg > 0 ? pg : 0,
+        coverUrl: isHttps(x.coverUrl) ? x.coverUrl : '',
+        started: start,
+        finished: fin
+      };
+    });
+    return { demo: false, goal: Number(d.goal) > 0 ? Math.floor(Number(d.goal)) : 24, books: books };
+  }
+
+  function cleanCovers(m) {
+    var o = {};
+    if (m && typeof m === 'object') {
+      Object.keys(m).forEach(function (k) {
+        if (typeof m[k] === 'string' && m[k].indexOf(JPEG) === 0) o[k] = m[k];
+      });
+    }
+    return o;
+  }
+
+  function load() {
+    try {
+      var raw = localStorage.getItem(LS);
+      if (raw) {
+        var d = JSON.parse(raw);
+        if (d && Array.isArray(d.books)) return normalize(d);
+      }
+    } catch (e) {}
+    return demoState();
+  }
+
+  function loadCovers() {
+    try {
+      var raw = localStorage.getItem(LSC);
+      if (raw) return cleanCovers(JSON.parse(raw));
+    } catch (e) {}
+    return {};
+  }
+
+  var state = load();
+  var covers = loadCovers();
+  var ui = { fin: null, edit: null, del: null, open: {}, armed: false };
+
+  function save() {
+    if (state.demo) return;
+    try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {}
+  }
+  function saveCovers() {
+    try { localStorage.setItem(LSC, JSON.stringify(covers)); } catch (e) {}
+  }
+
+  /* ---------- derived numbers ---------- */
+  function finishedBooks() { return state.books.filter(function (b) { return b.finished; }); }
+  function readingBooks() { return state.books.filter(function (b) { return !b.finished; }); }
+  function booksIn(pred) { return finishedBooks().filter(function (b) { return pred(b.finished); }); }
+  function pagesOf(list) { return list.reduce(function (a, b) { return a + (b.pages || 0); }, 0); }
+  function avgDays(list) {
+    if (!list.length) return 0;
+    return Math.round(list.reduce(function (a, b) { return a + spanDays(b.started, b.finished); }, 0) / list.length);
+  }
+  function pace() {
+    var l = finishedBooks().filter(function (b) { return b.pages > 0; });
+    var d = l.reduce(function (a, b) { return a + spanDays(b.started, b.finished); }, 0);
+    return d ? Math.round(pagesOf(l) / d) : 0;
+  }
+  function weekStart(s) { return addDays(s, -((parse(s).getDay() + 6) % 7)); }
+
+  /* ---------- actions ---------- */
+  function validateDates(start, fin) {
+    var t = today();
+    if (!isDate(start)) return 'Вкажіть, коли почали.';
+    if (start > t) return 'Дата початку не може бути в майбутньому.';
+    if (fin) {
+      if (!isDate(fin)) return 'Дата завершення вказана неправильно.';
+      if (fin < start) return 'Завершення не може бути раніше початку.';
+      if (fin > t) return 'Дата завершення не може бути в майбутньому.';
+    }
+    return null;
+  }
+
+  function fetchCover(url) {
+    return fetch(url, { mode: 'cors' }).then(function (r) {
+      if (!r.ok) throw new Error('http');
+      return r.blob();
+    }).then(toCover);
+  }
+
+  function addBook(title, author, pages, started, finished, cover, coverUrl) {
+    if (state.demo) state = empty();
+    var id = uid();
+    state.books.push({ id: id, title: title, author: author, pages: pages, coverUrl: coverUrl || '', started: started, finished: finished || null });
+    if (cover) { covers[id] = cover; saveCovers(); }
+    save();
+    render();
+    if (!cover && coverUrl) {
+      fetchCover(coverUrl).then(function (data) {
+        covers[id] = data;
+        saveCovers();
+        render();
+      }, function () {});
+    }
+  }
+
+  function updateBook(id, f) {
+    var b = state.books.find(function (x) { return x.id === id; });
+    if (!b) return;
+    Object.keys(f).forEach(function (k) { b[k] = f[k]; });
+    ui.edit = null;
+    ui.fin = null;
+    save();
+    render();
+  }
+
+  function removeBook(id) {
+    state.books = state.books.filter(function (b) { return b.id !== id; });
+    if (covers[id]) { delete covers[id]; saveCovers(); }
+    ui.del = null;
+    save();
+    render();
+  }
+
+  function toCover(file) {
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var W = 90, H = 135;
+        var cv = document.createElement('canvas');
+        cv.width = W; cv.height = H;
+        var ctx = cv.getContext('2d');
+        var k = Math.max(W / img.width, H / img.height);
+        var w = img.width * k, h = img.height * k;
+        ctx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+        URL.revokeObjectURL(url);
+        resolve(cv.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('image')); };
+      img.src = url;
+    });
+  }
+
+  /* ---------- views ---------- */
+  function letterSpine(b, small) {
+    var chars = Array.from(b.title.trim());
+    var i = chars.reduce(function (a, c) { return a + c.codePointAt(0); }, 0) % 4 + 1;
+    return el('div', { class: 'spine c' + i + (small ? ' small' : ''), 'aria-hidden': 'true' }, el('span', { text: (chars[0] || '?').toUpperCase() }));
+  }
+
+  function spine(b, small) {
+    var src = covers[b.id] || (isHttps(b.coverUrl) ? b.coverUrl : '');
+    if (!src) return letterSpine(b, small);
+    var img = el('img', { class: 'spine' + (small ? ' small' : ''), src: src, alt: '', loading: 'lazy' });
+    img.addEventListener('error', function () { img.replaceWith(letterSpine(b, small)); });
+    return img;
+  }
+
+  function authorLine(b) {
+    return [b.author, b.pages ? num(b.pages) + ' стор.' : ''].filter(Boolean).join(' · ');
+  }
+
+  function datesText(b) {
+    if (b.finished) return fmtY(b.started) + ' – ' + fmtY(b.finished) + ' · ' + plural(spanDays(b.started, b.finished), DAYS);
+    return 'Почато ' + fmtY(b.started) + ' · триває ' + plural(spanDays(b.started, today()), DAYS);
+  }
+
+  function delControl(b) {
+    if (ui.del === b.id) {
+      return el('span', { class: 'row' },
+        el('button', { type: 'button', class: 'btn danger', text: 'Видалити книгу', onclick: function () { removeBook(b.id); } }),
+        el('button', { type: 'button', class: 'btn quiet', text: 'Ні', onclick: function () { ui.del = null; render(); } }));
+    }
+    return el('button', { type: 'button', class: 'btn quiet', text: 'Видалити', onclick: function () { ui.del = b.id; render(); } });
+  }
+
+  function coverControl(b) {
+    if (state.demo) return null;
+    var inp = el('input', { type: 'file', accept: 'image/*', hidden: true });
+    inp.addEventListener('change', function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      toCover(f).then(function (data) { covers[b.id] = data; saveCovers(); render(); }, function () {});
+    });
+    return el('span', null,
+      el('button', { type: 'button', class: 'btn quiet', text: covers[b.id] ? 'Змінити обкладинку' : 'Обкладинка', onclick: function () { inp.click(); } }),
+      inp);
+  }
+
+  function editForm(b) {
+    var k = b.id;
+    var err = el('p', { class: 'err', role: 'alert' });
+    var f = el('form', { class: 'logform', novalidate: true },
+      el('div', { class: 'fields' },
+        el('label', { for: 'et-' + k }, 'Назва', el('input', { id: 'et-' + k, type: 'text', value: b.title })),
+        el('label', { for: 'ea-' + k }, 'Автор', el('input', { id: 'ea-' + k, type: 'text', value: b.author })),
+        el('label', { for: 'ep-' + k }, 'Сторінок', el('input', { id: 'ep-' + k, type: 'number', inputmode: 'numeric', min: 1, value: b.pages || '' })),
+        el('label', { for: 'es-' + k }, 'Коли почали', el('input', { id: 'es-' + k, type: 'date', value: b.started, max: today() })),
+        el('label', { for: 'ef-' + k }, 'Коли закінчили', el('input', { id: 'ef-' + k, type: 'date', value: b.finished || '', max: today() }))),
+      el('p', { class: 'hint', text: 'Порожня дата завершення означає, що книга ще в процесі.' }),
+      el('div', { class: 'row' },
+        el('button', { type: 'submit', class: 'btn primary', text: 'Зберегти' }),
+        el('button', { type: 'button', class: 'btn', text: 'Скасувати', onclick: function () { ui.edit = null; render(); } })),
+      err);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var title = f.querySelector('#et-' + k).value.trim();
+      var start = f.querySelector('#es-' + k).value;
+      var fin = f.querySelector('#ef-' + k).value;
+      var pages = parseInt(f.querySelector('#ep-' + k).value, 10);
+      if (!title) { err.textContent = 'Назва не може бути порожньою.'; return; }
+      if (!(pages > 0)) { err.textContent = 'Вкажіть кількість сторінок.'; return; }
+      var bad = validateDates(start, fin);
+      if (bad) { err.textContent = bad; return; }
+      updateBook(b.id, { title: title, author: f.querySelector('#ea-' + k).value.trim(), pages: pages, started: start, finished: fin || null });
+    });
+    return f;
+  }
+
+  function finForm(b) {
+    var id = 'ff-' + b.id;
+    var err = el('p', { class: 'err', role: 'alert' });
+    var f = el('form', { class: 'logform', novalidate: true },
+      el('label', { for: id }, 'Коли закінчили', el('input', { id: id, type: 'date', value: today(), min: b.started, max: today() })),
+      el('div', { class: 'row' },
+        el('button', { type: 'submit', class: 'btn primary', text: 'Позначити прочитаною' }),
+        el('button', { type: 'button', class: 'btn', text: 'Скасувати', onclick: function () { ui.fin = null; render(); } })),
+      err);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var fin = f.querySelector('#' + id).value;
+      var bad = validateDates(b.started, fin);
+      if (bad || !fin) { err.textContent = bad || 'Вкажіть дату завершення.'; return; }
+      updateBook(b.id, { finished: fin });
+    });
+    return f;
+  }
+
+  function actions(b) {
+    return el('div', { class: 'acts' },
+      !b.finished ? el('button', { type: 'button', class: 'btn primary', text: 'Закінчив(ла)', onclick: function () { ui.fin = b.id; ui.edit = null; ui.del = null; render(); } }) : null,
+      el('button', { type: 'button', class: 'btn quiet', text: 'Змінити', onclick: function () { ui.edit = b.id; ui.fin = null; ui.del = null; render(); } }),
+      coverControl(b),
+      delControl(b));
+  }
+
+  function readingCard(b) {
+    var below = ui.edit === b.id ? editForm(b) : ui.fin === b.id ? finForm(b) : actions(b);
+    return el('article', { class: 'book' },
+      spine(b),
+      el('div', { class: 'body' },
+        el('div', null, el('h3', { text: b.title }), authorLine(b) ? el('div', { class: 'author', text: authorLine(b) }) : null),
+        el('div', { class: 'when', text: datesText(b) }),
+        below));
+  }
+
+  function renderSummary() {
+    var t = today();
+    var year = t.slice(0, 4);
+    var reading = readingBooks().length;
+    var monthList = booksIn(function (d) { return d.slice(0, 7) === t.slice(0, 7); });
+    var month = monthList.length;
+    var doneYear = booksIn(function (d) { return d.slice(0, 4) === year; }).length;
+    var avg = avgDays(finishedBooks());
+    var goalInput = el('input', { class: 'goal-input', id: 'goal', type: 'number', inputmode: 'numeric', min: 1, value: state.goal, 'aria-label': 'Ціль на рік, книг' });
+    goalInput.addEventListener('change', function () {
+      var v = parseInt(goalInput.value, 10);
+      if (v > 0) { state.goal = v; save(); render(); }
+    });
+    $('#summary').replaceChildren(
+      el('div', { class: 'stat' },
+        el('span', { class: 'label', text: 'Зараз читаю' }),
+        el('span', { class: 'value' }, String(reading), ' ', el('small', { text: reading === 1 ? 'книга' : 'книг' })),
+        el('span', { class: 'sub', text: 'ще не закінчені' })),
+      el('div', { class: 'stat' },
+        el('span', { class: 'label', text: 'Цього місяця' }),
+        el('span', { class: 'value' }, num(pagesOf(monthList)), ' ', el('small', { text: 'стор.' })),
+        el('span', { class: 'sub', text: plural(month, BOOKS) + ' · ' + MONTHS[new Date().getMonth()].toLowerCase() })),
+      el('div', { class: 'stat' },
+        el('span', { class: 'label', text: 'Темп' }),
+        el('span', { class: 'value' }, pace() ? String(pace()) : '—', ' ', el('small', { text: 'стор./день' })),
+        el('span', { class: 'sub', text: avg ? 'на книгу ' + plural(avg, DAYS) : 'після першої прочитаної' })),
+      el('div', { class: 'stat' },
+        el('span', { class: 'label', text: 'Ціль на ' + year }),
+        el('span', { class: 'value' }, String(doneYear), ' з ', goalInput),
+        el('span', { class: 'sub', text: plural(doneYear, BOOKS) + ' прочитано' })));
+  }
+
+  function renderReading() {
+    var box = $('#reading');
+    box.replaceChildren(el('h2', { text: 'Зараз читаю' }));
+    var list = readingBooks().sort(function (a, b) { return b.started.localeCompare(a.started); });
+    if (!list.length) {
+      box.append(el('p', { class: 'empty', text: 'Поки що нічого. Додайте книгу нижче.' }));
+      return;
+    }
+    list.forEach(function (b) { box.append(readingCard(b)); });
+  }
+
+  function renderPeriods() {
+    var t = today();
+    var ws = weekStart(t), we = addDays(ws, 6);
+    var cols = [
+      ['Цей тиждень', booksIn(function (d) { return d >= ws && d <= we; })],
+      ['Цей місяць', booksIn(function (d) { return d.slice(0, 7) === t.slice(0, 7); })],
+      ['Цей рік', booksIn(function (d) { return d.slice(0, 4) === t.slice(0, 4); })]
+    ];
+    $('#periods').replaceChildren(
+      el('h2', { text: 'Підсумки' }),
+      el('div', { class: 'periods' }, cols.map(function (c) {
+        var list = c[1];
+        return el('div', { class: 'period' },
+          el('span', { class: 'label', text: c[0] }),
+          el('span', { class: 'big' }, num(pagesOf(list)), ' ', el('small', { text: 'стор.' })),
+          el('span', { class: 'sub', text: list.length ? plural(list.length, BOOKS) + ' · середньо ' + plural(avgDays(list), DAYS) : 'поки немає' }));
+      })));
+  }
+
+  function renderChart() {
+    var t = today();
+    var y = Number(t.slice(0, 4)), m = Number(t.slice(5, 7)) - 1;
+    var keys = [];
+    for (var i = 11; i >= 0; i--) {
+      var d = new Date(y, m - i, 1);
+      keys.push({ key: d.getFullYear() + '-' + pad(d.getMonth() + 1), mon: d.getMonth(), year: d.getFullYear() });
+    }
+    var by = {};
+    finishedBooks().forEach(function (b) { var k = b.finished.slice(0, 7); by[k] = (by[k] || 0) + (b.pages || 0); });
+    var vals = keys.map(function (k) { return by[k.key] || 0; });
+    var max = Math.max(100, Math.ceil(Math.max.apply(null, vals) / 100) * 100);
+    var W = 420, H = 170, L = 32, B = 24, T = 10, R = 6;
+    var iw = W - L - R, ih = H - B - T;
+    var slot = iw / 12, bw = slot * 0.62;
+    var g = '';
+    [0, 0.5, 1].forEach(function (f) {
+      var yy = T + ih - ih * f;
+      g += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + yy.toFixed(1) + '" y2="' + yy.toFixed(1) + '"/>' +
+        '<text class="tick" x="' + (L - 6) + '" y="' + (yy + 3).toFixed(1) + '" text-anchor="end">' + Math.round(max * f) + '</text>';
+    });
+    keys.forEach(function (k, n) {
+      var v = vals[n];
+      var h = ih * v / max;
+      var x = L + n * slot + (slot - bw) / 2;
+      var cur = n === 11;
+      if (v > 0) {
+        g += '<rect class="bar' + (cur ? ' today' : '') + '" x="' + x.toFixed(1) + '" y="' + (T + ih - h).toFixed(1) + '" width="' + bw.toFixed(1) + '" height="' + h.toFixed(1) + '" rx="2"><title>' + MONTHS[k.mon] + ' ' + k.year + ': ' + v + ' стор.</title></rect>';
+      }
+      g += '<text class="dl' + (cur ? ' today' : '') + '" x="' + (x + bw / 2).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + MON[k.mon] + '</text>';
+    });
+    var total = vals.reduce(function (a, b) { return a + b; }, 0);
+    $('#chart').innerHTML = '<svg class="chart" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Стовпчики: сторінок у прочитаних книгах по місяцях, останні 12 місяців, разом ' + total + '">' + g + '</svg>';
+  }
+
+  function fold(key, left, right, kids) {
+    var det = el('details', { class: 'fold', open: ui.open[key] }, el('summary', null, el('span', { text: left }), el('span', { class: 'tot', text: right })), kids);
+    det.addEventListener('toggle', function () { ui.open[key] = det.open; });
+    return det;
+  }
+
+  function entry(b) {
+    return el('div', { class: 'entry' },
+      el('div', { class: 'item' },
+        spine(b, true),
+        el('div', { class: 'main' },
+          el('div', { class: 't', text: b.title }),
+          authorLine(b) ? el('div', { class: 'm', text: authorLine(b) }) : null,
+          el('div', { class: 'm', text: datesText(b) }))),
+      ui.edit === b.id ? editForm(b) : actions(b));
+  }
+
+  function renderArchive() {
+    var box = $('#archive');
+    box.replaceChildren(el('h2', { text: 'Прочитані книги' }));
+    var done = finishedBooks().sort(function (a, b) { return b.finished.localeCompare(a.finished); });
+    if (!done.length) {
+      box.append(el('p', { class: 'empty', text: 'Тут з’являться прочитані книги, згруповані за роками й місяцями. Можна додати й ті, що прочитані раніше.' }));
+      return;
+    }
+    var years = {};
+    done.forEach(function (b) { (years[b.finished.slice(0, 4)] = years[b.finished.slice(0, 4)] || []).push(b); });
+    var thisYear = today().slice(0, 4);
+    Object.keys(years).sort().reverse().forEach(function (y) {
+      var list = years[y];
+      var kids = [];
+      var lastMonth = '';
+      list.forEach(function (b) {
+        var mk = b.finished.slice(0, 7);
+        if (mk !== lastMonth) {
+          lastMonth = mk;
+          var inMonth = list.filter(function (x) { return x.finished.slice(0, 7) === mk; });
+          kids.push(el('div', { class: 'mhead' }, el('span', { text: MONTHS[Number(mk.slice(5, 7)) - 1] }), el('span', { text: plural(inMonth.length, BOOKS) + ' · ' + num(pagesOf(inMonth)) + ' стор.' })));
+        }
+        kids.push(entry(b));
+      });
+      var key = 'y' + y;
+      if (ui.open[key] === undefined) ui.open[key] = (y === thisYear);
+      box.append(fold(key, y, plural(list.length, BOOKS) + ' · ' + num(pagesOf(list)) + ' стор.', kids));
+    });
+  }
+
+  function render() {
+    $('#date').textContent = cap(new Date().toLocaleDateString('uk-UA', { weekday: 'long', day: 'numeric', month: 'long' }));
+    $('#demo').hidden = !state.demo;
+    renderSummary();
+    renderReading();
+    renderPeriods();
+    renderChart();
+    renderArchive();
+  }
+
+  /* ---------- search in open book databases ---------- */
+  function fetchJson(url) {
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('http');
+      return r.json();
+    });
+  }
+
+  function searchGoogle(q) {
+    return fetchJson('https://www.googleapis.com/books/v1/volumes?q=' + encodeURIComponent(q) + '&maxResults=6&printType=books').then(function (j) {
+      return (j.items || []).map(function (it) {
+        var v = it.volumeInfo || {};
+        var th = v.imageLinks && v.imageLinks.thumbnail;
+        return {
+          title: String(v.title || ''),
+          author: (v.authors || []).slice(0, 2).join(', '),
+          pages: Number(v.pageCount) || 0,
+          year: String(v.publishedDate || '').slice(0, 4),
+          cover: th ? String(th).replace('http://', 'https://') : ''
+        };
+      });
+    });
+  }
+
+  function searchOpenLibrary(q) {
+    return fetchJson('https://openlibrary.org/search.json?q=' + encodeURIComponent(q) + '&limit=6&fields=title,author_name,number_of_pages_median,cover_i,first_publish_year').then(function (j) {
+      return (j.docs || []).map(function (d) {
+        return {
+          title: String(d.title || ''),
+          author: (d.author_name || []).slice(0, 2).join(', '),
+          pages: Number(d.number_of_pages_median) || 0,
+          year: d.first_publish_year ? String(d.first_publish_year) : '',
+          cover: d.cover_i ? 'https://covers.openlibrary.org/b/id/' + d.cover_i + '-M.jpg' : ''
+        };
+      });
+    });
+  }
+
+  function searchBooks(q) {
+    return Promise.all([
+      searchGoogle(q).catch(function () { return null; }),
+      searchOpenLibrary(q).catch(function () { return null; })
+    ]).then(function (r) {
+      if (r[0] === null && r[1] === null) throw new Error('net');
+      var seen = {}, out = [];
+      [].concat(r[0] || [], r[1] || []).forEach(function (x) {
+        if (!x.title) return;
+        var k = (x.title + '|' + x.author).toLowerCase();
+        if (seen[k]) return;
+        seen[k] = 1;
+        x.score = (x.pages > 0 ? 2 : 0) + (x.cover ? 1 : 0);
+        out.push(x);
+      });
+      return out.map(function (x, i) { return { x: x, i: i }; })
+        .sort(function (a, b) { return (b.x.score - a.x.score) || (a.i - b.i); })
+        .map(function (o) { return o.x; })
+        .slice(0, 8);
+    });
+  }
+
+  /* ---------- adding a book: search -> pick -> dates ---------- */
+  var pendingCover = null;
+  var pendingCoverUrl = '';
+
+  function showStep(name) {
+    $('#add-form').hidden = name !== 'search';
+    $('#results-box').hidden = name !== 'results';
+    $('#confirm-form').hidden = name !== 'confirm';
+  }
+
+  function resetAdd() {
+    $('#f-title').value = '';
+    $('#c-title').value = '';
+    $('#c-author').value = '';
+    $('#c-pages').value = '';
+    $('#c-start').value = today();
+    $('#c-finish').value = '';
+    $('#c-err').textContent = '';
+    $('#add-err').textContent = '';
+    $('#c-prev').hidden = true;
+    $('#c-prev').removeAttribute('src');
+    pendingCover = null;
+    pendingCoverUrl = '';
+    showStep('search');
+  }
+
+  function openConfirm(info, hint) {
+    $('#c-title').value = info.title || '';
+    $('#c-author').value = info.author || '';
+    $('#c-pages').value = info.pages > 0 && info.pages < 5000 ? String(info.pages) : '';
+    $('#c-start').value = today();
+    $('#c-finish').value = '';
+    $('#c-err').textContent = '';
+    $('#c-hint').textContent = hint;
+    pendingCover = null;
+    pendingCoverUrl = isHttps(info.cover) ? info.cover : '';
+    if (pendingCoverUrl) {
+      $('#c-prev').src = pendingCoverUrl;
+      $('#c-prev').hidden = false;
+    } else {
+      $('#c-prev').hidden = true;
+      $('#c-prev').removeAttribute('src');
+    }
+    showStep('confirm');
+  }
+
+  function openManual() {
+    openConfirm({ title: $('#f-title').value.trim() }, 'Заповніть дані книги самі.');
+  }
+
+  function renderResults(list) {
+    var box = $('#results');
+    box.replaceChildren();
+    list.forEach(function (x) {
+      var meta = [x.author, x.pages ? num(x.pages) + ' стор.' : '', x.year].filter(Boolean).join(' · ');
+      box.append(el('button', { type: 'button', class: 'result', onclick: function () { openConfirm(x, 'Перевірте дані й вкажіть дати. Кількість сторінок залежить від видання.'); } },
+        isHttps(x.cover) ? el('img', { class: 'thumb', src: x.cover, alt: '', loading: 'lazy' }) : el('span', { class: 'thumb' }),
+        el('span', { class: 'main' },
+          el('span', { class: 't', text: x.title }),
+          el('br'),
+          el('span', { class: 'm', text: meta }))));
+    });
+  }
+
+  $('#add-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var q = $('#f-title').value.trim();
+    var err = $('#add-err');
+    var btn = $('#find-btn');
+    if (!q) { err.textContent = 'Введіть назву книги.'; return; }
+    err.textContent = '';
+    if (navigator.onLine === false) { err.textContent = 'Немає інтернету. Можна додати книгу вручну.'; return; }
+    btn.disabled = true;
+    btn.textContent = 'Шукаю…';
+    searchBooks(q).then(function (list) {
+      btn.disabled = false;
+      btn.textContent = 'Знайти';
+      if (!list.length) {
+        err.textContent = 'Нічого не знайдено. Спробуйте іншу назву або додайте вручну.';
+        return;
+      }
+      $('#results-hint').textContent = 'Виберіть свою книгу:';
+      renderResults(list);
+      showStep('results');
+    }, function () {
+      btn.disabled = false;
+      btn.textContent = 'Знайти';
+      err.textContent = 'Не вдалося зв’язатися з базами книг. Спробуйте ще раз або додайте вручну.';
+    });
+  });
+
+  $('#manual-btn').addEventListener('click', openManual);
+  $('#results-manual').addEventListener('click', openManual);
+  $('#results-back').addEventListener('click', function () { showStep('search'); });
+
+  $('#c-pick').addEventListener('click', function () { $('#c-cover').click(); });
+  $('#c-cover').addEventListener('change', function () {
+    var f = this.files && this.files[0];
+    if (!f) return;
+    toCover(f).then(function (data) {
+      pendingCover = data;
+      pendingCoverUrl = '';
+      $('#c-prev').src = data;
+      $('#c-prev').hidden = false;
+    }, function () { $('#c-err').textContent = 'Не вдалося прочитати це зображення.'; });
+  });
+
+  $('#c-cancel').addEventListener('click', resetAdd);
+
+  $('#confirm-form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var title = $('#c-title').value.trim();
+    var start = $('#c-start').value;
+    var fin = $('#c-finish').value;
+    var pages = parseInt($('#c-pages').value, 10);
+    if (!title) { $('#c-err').textContent = 'Введіть назву книги.'; return; }
+    if (!(pages > 0)) { $('#c-err').textContent = 'Вкажіть кількість сторінок.'; return; }
+    var bad = validateDates(start, fin);
+    if (bad) { $('#c-err').textContent = bad; return; }
+    addBook(title, $('#c-author').value.trim(), pages, start, fin, pendingCover, pendingCoverUrl);
+    resetAdd();
+    $('#add').open = false;
+  });
+
+  $('#clear-demo').addEventListener('click', function () {
+    state = empty();
+    save();
+    render();
+  });
+
+  /* ---------- backup ---------- */
+  $('#bk-make').addEventListener('click', function () {
+    var msg = $('#bk-msg');
+    if (state.demo) { msg.textContent = 'Поки що немає власних даних для копії.'; return; }
+    var text = JSON.stringify({ app: 'reading-tracker', v: 1, state: state, covers: covers });
+    var ta = $('#bk-text');
+    ta.value = text;
+    ta.focus();
+    ta.select();
+    var done = function () { msg.textContent = 'Копію створено й скопійовано. Збережіть її, наприклад, у нотатки.'; };
+    var fail = function () { msg.textContent = 'Виділіть текст вище й скопіюйте його вручну.'; };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fail);
+    else fail();
+  });
+
+  $('#bk-text').addEventListener('input', function () {
+    ui.armed = false;
+    $('#bk-restore').textContent = 'Відновити з тексту';
+  });
+
+  $('#bk-restore').addEventListener('click', function () {
+    var msg = $('#bk-msg');
+    var d;
+    try { d = JSON.parse($('#bk-text').value); } catch (e) { d = null; }
+    if (!d || d.app !== 'reading-tracker' || !d.state || !Array.isArray(d.state.books)) {
+      msg.textContent = 'Це не схоже на копію цього застосунку. Вставте текст копії в поле вище.';
+      return;
+    }
+    if (!ui.armed) {
+      ui.armed = true;
+      this.textContent = 'Точно замінити всі дані?';
+      msg.textContent = 'Поточні книги буде замінено даними з копії.';
+      return;
+    }
+    ui.armed = false;
+    this.textContent = 'Відновити з тексту';
+    state = normalize(d.state);
+    covers = cleanCovers(d.covers);
+    save();
+    saveCovers();
+    render();
+    msg.textContent = 'Дані відновлено.';
+  });
+
+  /* ---------- start ---------- */
+  $('#c-start').value = today();
+  render();
+
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
